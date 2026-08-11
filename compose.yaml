@@ -1,0 +1,63 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      VOICEDESK_MODE: demo
+      VOICEDESK_DATABASE_URL: postgresql+asyncpg://voicedesk:voicedesk@postgres:5432/voicedesk
+      VOICEDESK_UPLOAD_DIR: /app/data/uploads
+    ports:
+      - "8090:8090"
+    volumes:
+      - audio-data:/app/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  local-ai:
+    profiles: ["ai"]
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    environment:
+      VOICEDESK_MODE: local-ai
+      VOICEDESK_DATABASE_URL: postgresql+asyncpg://voicedesk:voicedesk@postgres:5432/voicedesk
+      VOICEDESK_UPLOAD_DIR: /app/data/uploads
+      VOICEDESK_HUGGINGFACE_TOKEN: ${VOICEDESK_HUGGINGFACE_TOKEN:-}
+      VOICEDESK_WHISPER_MODEL: small
+    ports:
+      - "8091:8090"
+    volumes:
+      - audio-data:/app/data/uploads
+      - model-cache:/home/voicedesk/.cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: voicedesk
+      POSTGRES_USER: voicedesk
+      POSTGRES_PASSWORD: voicedesk
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voicedesk -d voicedesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  audio-data:
+  model-cache:
+  postgres-data:
