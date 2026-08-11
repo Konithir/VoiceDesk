@@ -112,8 +112,7 @@ class DemoPipeline:
                 confidence=asr_confidence,
                 words=_words(text, start, end, asr_confidence),
             )
-            for index, (start, end, _speaker, text, _emotion, _emotion_confidence, asr_confidence)
-            in enumerate(DEMO_LINES)
+            for index, (start, end, _speaker, text, _emotion, _emotion_confidence, asr_confidence) in enumerate(DEMO_LINES)
         ]
         turns = [
             SpeakerTurn(start=start, end=end, speaker=speaker)
@@ -121,14 +120,12 @@ class DemoPipeline:
         ]
         emotions = {
             f"segment-{index + 1:02}": (emotion, emotion_confidence)
-            for index, (_start, _end, _speaker, _text, emotion, emotion_confidence, _asr_confidence)
-            in enumerate(DEMO_LINES)
+            for index, (_start, _end, _speaker, _text, emotion, emotion_confidence, _asr_confidence) in enumerate(DEMO_LINES)
         }
         segments = assign_speakers(chunks, turns, emotions)
         duration = 208.0
         waveform = [
-            round(0.12 + abs(math.sin(index * 0.47)) * 0.62 + abs(math.sin(index * 0.13)) * 0.18, 4)
-            for index in range(160)
+            round(0.12 + abs(math.sin(index * 0.47)) * 0.62 + abs(math.sin(index * 0.13)) * 0.18, 4) for index in range(160)
         ]
         average_confidence = sum(item.transcription_confidence for item in segments) / len(segments)
         return AnalysisResult(

@@ -48,16 +48,18 @@ class LocalAiPipeline:
         return await asyncio.to_thread(self._analyze_sync, Path(audio_path))
 
     def _analyze_sync(self, audio_path: Path) -> AnalysisResult:
+        if not self._settings.huggingface_token:
+            raise RuntimeError("Speaker diarization requires VOICEDESK_HUGGINGFACE_TOKEN and accepted pyannote model conditions")
+
         try:
             import librosa
             import numpy as np
+            import torch
             from faster_whisper import WhisperModel
             from pyannote.audio import Pipeline
             from transformers import pipeline as transformers_pipeline
         except ImportError as error:
-            raise RuntimeError(
-                "Local AI dependencies are missing. Install them with: pip install -e .[ai]"
-            ) from error
+            raise RuntimeError("Local AI dependencies are missing. Install them with: pip install -e .[ai]") from error
 
         device = _resolve_device(self._settings.whisper_device)
         compute_type = _resolve_compute_type(self._settings.whisper_compute_type, device)
@@ -101,7 +103,7 @@ class LocalAiPipeline:
             self._settings.diarization_model,
             token=self._settings.huggingface_token,
         )
-        diarization.to(device)
+        diarization.to(torch.device(device))
         diarization_result = diarization(str(audio_path))
         annotation = getattr(diarization_result, "speaker_diarization", diarization_result)
         turns = [
@@ -134,11 +136,7 @@ class LocalAiPipeline:
 
         segments = assign_speakers(chunks, turns, emotions)
         waveform = self._waveform(audio, np)
-        average_confidence = (
-            sum(item.transcription_confidence for item in segments) / len(segments)
-            if segments
-            else 0.0
-        )
+        average_confidence = sum(item.transcription_confidence for item in segments) / len(segments) if segments else 0.0
         return AnalysisResult(
             duration_seconds=round(duration, 3),
             language=str(info.language),
