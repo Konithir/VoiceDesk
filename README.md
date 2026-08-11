@@ -1,5 +1,7 @@
 # VoiceDesk
 
+[![ci](https://github.com/Konithir/VoiceDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Konithir/VoiceDesk/actions/workflows/ci.yml)
+
 VoiceDesk analyses recorded conversations. It transcribes speech with Whisper, separates speakers with pyannote and classifies acoustic emotion for individual turns. The result is presented as an aligned timeline with word timestamps, speaker share, confidence values and moments that may need review.
 
 ![VoiceDesk conversation analysis](docs/images/voicedesk-dashboard.png)
